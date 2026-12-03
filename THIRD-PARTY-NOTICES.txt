@@ -1,0 +1,14 @@
+TableSalvage third-party components
+
+TableSalvage includes the following components. Each is the property of its
+authors and is used under its own license, as stated below. The license texts
+are in each project's repository and package.
+
+  .NET runtime and libraries      Microsoft and contributors      MIT   https://github.com/dotnet/runtime
+  Microsoft.Data.SqlClient        Microsoft                       MIT   https://github.com/dotnet/SqlClient
+  Avalonia (UI framework),
+    Avalonia.Desktop, Fluent theme,
+    DataGrid                      AvaloniaUI OÜ and contributors  MIT   https://github.com/AvaloniaUI/Avalonia
+  SkiaSharp                       Microsoft and contributors      MIT   https://github.com/mono/SkiaSharp
+  HarfBuzzSharp                   Microsoft and contributors      MIT   https://github.com/mono/SkiaSharp
+  ZstdSharp.Port                  Oleg Stepanischev               MIT   https://github.com/oleg-st/ZstdSharp

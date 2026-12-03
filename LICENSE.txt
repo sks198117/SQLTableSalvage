@@ -1,0 +1,55 @@
+TableSalvage End User License Agreement
+Version 1.0 - Copyright (c) 2026 Pailogix. All rights reserved.
+
+Contact: pailogix@outlook.com
+
+By downloading, installing or using TableSalvage (the "Software") you agree to
+these terms. If you do not agree, do not use the Software.
+
+1. Free use
+   You may use the free features of the Software, for personal and commercial
+   purposes, on any number of computers, at no charge.
+
+2. Pro features
+   Some features (marked "Pro" in the Software) need a license certificate.
+   A certificate is issued by Pailogix for one computer, and may have an expiry
+   date. You may not copy a certificate to other computers, share it, or work
+   around the license check.
+
+3. Copies
+   You may pass on unmodified copies of the Software, free of charge, as long
+   as this license and the notices that come with it stay with it. You may not
+   sell the Software, or charge for access to it, without written permission.
+
+4. What you may not do
+   You may not modify the Software, decompile it, disassemble it or reverse
+   engineer it, except where the law allows this despite this restriction. You
+   may not remove or change copyright notices, or the license check.
+
+5. Your data
+   The Software only reads the files you open. It writes recovered data to the
+   SQL Server or script file you choose. It does not collect or send your data.
+   You are responsible for your backups and for checking recovered data before
+   you rely on it. Recovery depends on what SQL Server has left in your files;
+   the Software cannot bring back data that has been overwritten.
+
+6. No warranty
+   The Software is provided "as is", without any warranty of any kind, express
+   or implied, including fitness for a particular purpose and that it will find
+   or restore any particular data.
+
+7. Limit of liability
+   To the extent the law allows, Pailogix is not liable for any loss of data,
+   loss of profit, or any indirect or consequential damage arising from the use
+   of, or inability to use, the Software. Where liability cannot be excluded, it
+   is limited to the amount you paid for the Software (zero for the free
+   features).
+
+8. Ownership
+   Pailogix owns the Software and all rights in it. This license gives you the
+   right to use it; it does not transfer ownership. Third-party components
+   remain under their own licenses (see THIRD-PARTY-NOTICES.txt).
+
+9. Ending
+   This license ends if you break these terms. Then you must stop using the
+   Software and delete your copies.
