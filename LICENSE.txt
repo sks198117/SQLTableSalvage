@@ -1,5 +1,5 @@
 TableSalvage End User License Agreement
-Version 1.1 - Copyright (c) 2026 Pailogix. All rights reserved.
+Version 1.2 - Copyright (c) 2026 Pailogix. All rights reserved.
 
 Contact: pailogix@outlook.com
 
@@ -8,16 +8,18 @@ these terms. If you do not agree, do not use the Software.
 
 1. Free use
    You may use the Free edition of the Software, for personal and commercial
-   purposes, on any number of computers, at no charge. The Free edition has all
-   features but does not open files above the size limits stated in the
-   Software and its documentation.
+   purposes, on any number of computers, at no charge. The Free edition does not
+   open files above the size limits stated in the Software and its
+   documentation, and does not include the actions that the Software and its
+   documentation mark as Pro.
 
 2. Pro edition
-   The Pro edition removes the file size limits. It is unlocked by a license
+   The Pro edition removes the file size limits and includes the actions marked
+   as Pro. It is unlocked by a license
    certificate issued by Pailogix for one computer, which may have an expiry
    date, or by a full version that Pailogix supplies to you personally. You may
    not copy a certificate to other computers, share it, pass on a full version,
-   or work around the file size limits or the license check.
+   or work around the file size limits, the Pro-only actions or the license check.
 
 3. Copies
    You may pass on unmodified copies of the Free edition, free of charge, as

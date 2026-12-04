@@ -9,23 +9,50 @@ TableSalvage gets data back out of SQL Server files without a restore of the who
 - **Recover deleted rows** - bring back rows removed with DELETE from the data file and its transaction log (`.ldf`), or from a full backup plus log backups (`.trn`), with the time and login of each DELETE.
 - **Log explorer** - see what happened in a transaction log: who ran what, when, and on which table, and build a script that undoes a transaction.
 - **Repair corrupt data file** - check every page of a damaged data file and rescue the tables that can still be read, even when the catalog or the log is lost.
+- **Backup chain doctor** - check that your full, differential and log backups fit together, get the restore order as a script, and (Pro) restore the chain to a SQL Server, also to a point in time.
+- **Why won't it attach?** - find out why SQL Server refuses a data file: wrong version, damaged header, file in use, missing log.
+- **Error log analyzer** - turn a SQL Server ERRORLOG into a short list of what went wrong and what to do.
+- **Setup check** - test that TableSalvage can reach your SQL Server and that the server can read your backup files.
+- **Ransomware check** - see whether a data file was encrypted, where, and how much of it can still be read.
 
 It is a Windows desktop app. Your backups and data files are only read, never changed: recovered data is written to new tables or to a script file.
 
 > Contact for licenses and support: **pailogix@outlook.com**
 
+## Screenshots
+**Home** - start from a file, or pick the situation that matches yours.
+![Home page](docs/images/home.png)
+
+**Restore tables** - tick tables from a `.bak` and load them into a server, or write a script, CSV, Excel or HTML report.
+![Restore tables](docs/images/restore.png)
+
+**Backup chain** - check that backups fit together, get the restore order, and restore the chain.
+![Backup chain](docs/images/backupchain.png)
+
+**Ransomware check** - a map of which parts of a data file are intact and which look encrypted.
+![Ransomware check](docs/images/ransomware.png)
+
+**Setup check** - what works, and what to fix, before you restore.
+![Setup check](docs/images/setupcheck.png)
+
 ## Editions
 
 | | Free | Pro |
 |---|:---:|:---:|
-| Every feature: restore tables from a `.bak`, recover dropped tables, recover deleted rows, log explorer, repair corrupt data file, CSV export | yes | yes |
+| Restore tables from a `.bak`, recover dropped tables, recover deleted rows, log explorer, procedures and views | yes | yes |
+| Backup chain doctor (check, restore order, script), Why won't it attach?, Error log analyzer, Setup check, Ransomware check | yes | yes |
+| Repair corrupt data file: page check, health report and the list of readable tables | yes | yes |
+| Output as a SQL Server load, a `.sql` script or CSV files | yes | yes |
+| **Repair: write the rescued tables out** | - | yes |
+| **Backup chain: Restore to SQL Server** (also to a point in time) | - | yes |
+| **Excel workbook and HTML report output** | - | yes |
 | `.bak` and `.mdf` / `.ndf` files | up to 500 MB each | no size limit |
 | `.ldf` and `.trn` files | up to 250 MB each | no size limit |
 
-A file above the limit is not opened in the Free version; the app says so and how to get a Pro license. A Pro license is a small certificate file tied to one computer. See [Licensing](#licensing).
+A file above the limit is not opened in the Free version, and a Pro-only action stops with a message that says so (nothing is changed). A Pro license is a small certificate file tied to one computer. See [Licensing](#licensing).
 
 ## Contents
-[Install](#install) · [Quick start](#quick-start) · [Which option do I need?](#which-option-do-i-need) · [Restore tables](#restore-tables-from-a-bak) · [Recover tables](#recover-dropped-or-truncated-tables) · [Recover rows](#recover-deleted-rows) · [Log explorer](#log-explorer) · [Repair](#repair-corrupt-data-file) · [Limitations](#limitations) · [Licensing](#licensing) · [Support](#support) · [Performance](#performance) · [Roadmap](#roadmap)
+[Install](#install) · [Quick start](#quick-start) · [Which option do I need?](#which-option-do-i-need) · [Restore tables](#restore-tables-from-a-bak) · [Recover tables](#recover-dropped-or-truncated-tables) · [Recover rows](#recover-deleted-rows) · [Log explorer](#log-explorer) · [Repair](#repair-corrupt-data-file) · [Backup chain](#backup-chain-doctor) · [Attach, error log, setup, ransomware](#more-checks) · [Limitations](#limitations) · [Licensing](#licensing) · [Support](#support) · [Performance](#performance) · [Roadmap](#roadmap)
 
 ## Install
 **Windows**: download `TableSalvage.exe` from the **[Releases](../../releases)** page of this repository and run it. It is one file, and no .NET install is needed.
@@ -46,11 +73,12 @@ TableSalvage is currently published for Windows (64-bit) only.
 - Tested with SQL Server 2025 (version 17) and with backups from it, including the new ZSTD compression. Other versions share the page format but have not been tested.
 
 ## Quick start
-1. Start TableSalvage. The **dashboard** shows the tasks. Every page starts with two lines of help: **You need** (which file to give) and **You get** (what comes out).
-2. **Restore a table:** *Restore tables* > *Browse...* > pick the `.bak` > *Open backup* > tick the tables > choose the target (SQL Server or script file) > *Restore ticked tables*.
-3. **Recover a dropped table:** *Recovery > Recover dropped or truncated tables* > pick the `.mdf` > *Scan for dropped tables* > tick the table > restore.
-4. **Recover deleted rows:** *Recovery > Recover deleted rows* > pick the `.mdf` (its `.ldf` is found automatically) > *Scan for deleted rows* > tick the entries > restore.
-5. **See what happened in a log (free):** *Analyze > Log explorer* > pick the `.ldf` > *Read log*.
+1. Start TableSalvage. The **Home** page shows the tasks, and the left column has one button per page, with **Help** at the bottom. Every page starts with two lines of help: **You need** (which file to give) and **You get** (what comes out).
+2. **Restore a table:** *Restore* > *Browse...* > pick the `.bak` > *Open backup* > tick the tables > choose the target (SQL Server or script file) > *Restore ticked tables*.
+3. **Recover a dropped table:** *Dropped tables* > pick the `.mdf` > *Scan for dropped tables* > tick the table > restore.
+4. **Recover deleted rows:** *Deleted rows* > pick the `.mdf` (its `.ldf` is found automatically) > *Scan for deleted rows* > tick the entries > restore.
+5. **See what happened in a log (free):** *Log explorer* > pick the `.ldf` > *Read log*.
+6. **Check your backups (free):** *Backup chain* > *Folder...* > *Check chain*.
 
 ## Which option do I need?
 | What happened | What to open | Read this |
@@ -60,6 +88,11 @@ TableSalvage is currently published for Windows (64-bit) only.
 | Rows were deleted (DELETE), the database is still running | Stop writing to it if you can, then detach or copy the `.mdf` + `.ldf` and open them in **Recover deleted rows** | [Recover rows](#recover-deleted-rows) |
 | Rows were deleted and you have a full backup and log backups | **Recover deleted rows** with `full.bak;log1.trn;log2.trn` in the path box | [Recover rows](#recover-deleted-rows) |
 | You want to know who changed or deleted something, or what ran at night | **Log explorer** with the `.ldf` or the `.trn` files | [Log explorer](#log-explorer) |
+| You want to know whether your backups would restore, in which order, and up to when | **Backup chain** with the folder of backups | [Backup chain](#backup-chain-doctor) |
+| SQL Server will not attach a database file | **Attach help** with the `.mdf` | [More checks](#more-checks) |
+| The server is unstable, or you want the story of an incident | **Error log** with the ERRORLOG folder | [More checks](#more-checks) |
+| A restore into SQL Server fails or the server cannot see the backup | **Setup check** with the server name | [More checks](#more-checks) |
+| Files were encrypted by ransomware | **Ransomware** with the `.mdf` (also `.mdf.locked`), then **Repair** | [More checks](#more-checks) |
 | The data file is damaged (errors 823/824/825, `DBCC CHECKDB` fails, the database will not attach) | **Repair corrupt data file** with a copy of the `.mdf` | [Repair](#repair-corrupt-data-file) |
 
 The sooner you act, the more there is to recover: SQL Server reuses space, so every minute of normal work can overwrite deleted data. See [When data cannot be recovered](#when-data-cannot-be-recovered).
@@ -88,13 +121,13 @@ Pick one or more backup files (a striped backup has several files), see the tabl
 - A completeness check using PFS pages, with a warning when pages are missing.
 
 ## Recover dropped or truncated tables
-*Recovery > Recover dropped or truncated tables* reads the database's data file (`.mdf`, plus any `.ndf`, separated by `;`) directly. No SQL Server is needed to read it. Click *Scan for dropped tables*.
+*Dropped tables* (left column) reads the database's data file (`.mdf`, plus any `.ndf`, separated by `;`) directly. No SQL Server is needed to read it. Click *Scan for dropped tables*.
 Each table that was dropped or truncated and still has its pages is listed as **(recovered)**: the columns come from the deleted catalog rows, and the pages are matched to the definition by trial decoding. It needs the pages not yet reused.
 The restore options are the same as for a backup. Recovered tables get the suffix `_recovered` by default, so they never clash with existing tables. A dropped table is restored without its keys, indexes, defaults and constraints (those were deleted with it).
 If the table still exists and only some rows are gone, use *Recover deleted rows* instead.
 
 ## Recover deleted rows
-*Recovery > Recover deleted rows* reads the data file (`.mdf`, plus any `.ndf`) directly, and the log: an `.ldf` next to the `.mdf` is found automatically. Click *Scan for deleted rows*. Several files are separated by `;`.
+*Deleted rows* (left column) reads the data file (`.mdf`, plus any `.ndf`) directly, and the log: an `.ldf` next to the `.mdf` is found automatically. Click *Scan for deleted rows*. Several files are separated by `;`.
 The restore options are the same as for a backup. Recovered tables get the suffix `_recovered` by default.
 
 Only tables that have deleted rows are listed. Each entry says where its rows come from:
@@ -128,7 +161,7 @@ Recovery reads what SQL Server has left behind. It cannot bring back what was ov
 - **What the log never contains.** The T-SQL text, host name and application name of a delete are not logged. Only the operation, objects, times, session id and login SID.
 
 ## Log explorer
-*Analyze > Log explorer* lists what happened in a transaction log, without SQL Server. It is read-only (nothing is restored) and free.
+*Log explorer* (left column) lists what happened in a transaction log, without SQL Server. It is read-only (nothing is restored) and free.
 
 **You need** a `.ldf` log or `.trn` log backups. Add the `.mdf` (or a `.bak`) to the path box, separated by `;`, to see table names instead of object ids.
 **You get** one row per transaction: when it started, how long it took, the login and session, the operation (`INSERT`, `UPDATE`, `DELETE`, `CREATE TABLE`, `DROPOBJ`, `TRUNCATE TABLE`, ...), the tables it touched, the rows inserted, updated and deleted, and whether it committed or was rolled back. Click a row for details. Click a column header to sort.
@@ -177,10 +210,10 @@ In practice: a database in FULL recovery with regular log backups gives the best
 - Not a security audit: the log can be cleared or truncated by an administrator, so a missing entry does not prove nothing happened.
 
 ## Repair corrupt data file
-*Recovery > Repair corrupt data file* checks every page of a damaged data file and restores the tables that can still be read.
+*Repair* (left column) checks every page of a damaged data file and restores the tables that can still be read.
 
 **You need** the damaged `.mdf` (add `.ndf` files separated by `;`). Work on a **copy**; the file is only read, never changed.
-**You get** a page-by-page health report (sound, empty, damaged, suspect pages, with the first problems listed), and the list of tables that can still be read. Tick tables and restore them to SQL Server or to a `.sql` script, like any other restore. Recovered tables get the suffix `_recovered`.
+**You get** a page-by-page health report (sound, empty, damaged, suspect pages, with the first problems listed), and the list of tables that can still be read. Tick tables and restore them to SQL Server or to a `.sql` script, like any other restore (writing the tables out is a Pro action; the scan and the health report are free). Recovered tables get the suffix `_recovered`.
 
 How it works:
 - Every 8 KB page is checked for structure: header version and type, the page and file id in the header against where the page is, the slot count, the free-space pointers, the slot array and the length of each record.
@@ -194,15 +227,35 @@ What it cannot do:
 - Only the rows on readable pages come back. Keys, indexes and constraints are not restored. Large values (`varchar(max)` and so on) whose pages are damaged make the rows on the page that points to them unreadable.
 - It does not repair the file itself, and it is no substitute for a backup.
 
+## Backup chain doctor
+*Backup chain* (left column) reads only the headers of your `.bak` and `.trn` files, so it is fast and needs no SQL Server. Pick the folder with your backups.
+**You get** every backup with its type and log sequence numbers, a verdict per database (is there a full backup to start from, does each differential belong to a full backup, do the log backups follow each other without a gap), and a T-SQL script that restores them in the right order. Type a time, for example `2026-12-04 19:30:00`, to restore to a point in time (STOPAT). If a log backup is missing, the page says where the chain breaks and up to which time the database can still be restored.
+**Restore to SQL Server** (Pro) runs the same order on a server, as a new database named with a suffix (default `_restored`), so an existing database is never replaced. SQL Server reads the backup files itself, so they must be in a Windows folder it can open. The command line does the same analysis: `salvage chain <folder> [--script] [--stopat "..."]`.
+It does not open the data inside a backup, so it cannot tell whether a backup is damaged; use `RESTORE VERIFYONLY` or the Restore page for that.
+
+## More checks
+All free, all read-only, none needs SQL Server except the Setup check.
+- **Attach help** - give the `.mdf` (and the `.ldf` if it is not next to it), optionally the error message. It checks that the file is a data file and not in use, which SQL Server version wrote it (a file goes to the same or a newer version, never an older one), the header and boot page checksums, and the log, and explains your error number.
+- **Error log** - give the ERRORLOG file or the whole `Log` folder (older logs are read first, so a restart after a crash is recognised). It lists damage (errors 823/824/825, suspect databases), full log or disk, crashes and restarts without a clean shutdown, failed backups and the time of the last backup per database, slow I/O, deadlocks and many failed logins, each with a plain explanation.
+- **Setup check** - enter the server name, optionally a backup file or folder. It checks `sqlcmd`, the connection, your rights (a restore needs sysadmin or dbcreator), where the server puts new files and the free space, and whether SQL Server can open your backup. Only queries and `RESTORE HEADERONLY` are sent.
+- **Ransomware** - give the data file, also under the name ransomware gave it. Every page is sorted into intact, empty, damaged and encrypted-looking (random content), with a map of where the encrypted parts are and what pattern it follows (whole file, start or end only, or regular blocks). Then use **Repair** to read the tables from the intact pages. It cannot say which ransomware it was; free decryptors for some families are listed at nomoreransom.org.
+
+## What is new in 1.3
+- **Backup chain doctor** with a restore script, restore to a point in time, and **Restore to SQL Server** (Pro).
+- **Full plus differential**: pick a full backup and its differential together, and the tables come out as they were when the differential finished.
+- **Attach help, Error log, Setup check and Ransomware check** pages.
+- **Help** is now a page in the left column with separate cards for the guide, the contact address and the version, and the guide opens correctly in the Windows browser when the app runs under WSL.
+- **Editions**: the file-size limits stay. Writing the repaired tables out, Restore to SQL Server and Excel/HTML output are now Pro; everything else, including CSV and script output, is free.
+
 ## What is new in 1.2
-- **Help menu**: a built-in guide, one page per feature, opened in your browser (also *Help for this page* on every page).
+- **Help**: a built-in guide, one page per feature, opened in your browser (also *Help for this page* on every page).
 - **Damaged backups and logs** are read as far as possible, with a clear warning of what is lost; **Repair** needs no log.
 - **Undo script** in the Log explorer: a T-SQL script that reverses selected transactions.
 - **Large values on damaged pages**: NULL by default, or keep the part that can be read.
 - **Export to CSV** from every restore page.
 - **Lost catalog**: tables are found by scanning the pages; give another copy of the database to get the real names and columns.
 
-The details of each are in the Help (*Help > How to use TableSalvage*).
+The details of each are in the Help (the *Help* page in the left column).
 
 ## Limitations
 Restore from a backup:
@@ -212,7 +265,7 @@ Restore from a backup:
 - User CLR types are restored as NULL.
 - `char` and `varchar` assume code page 1252.
 - Partitioned tables lose their partition function and scheme.
-- Differential backups and TDE backups are not supported.
+- TDE (encrypted) backups are not supported. A differential backup is read together with its full backup.
 - The first open of a very large compressed backup with *Fast open* off decompresses everything once.
 - Script file output has no resume, parallel tables or streams.
 - Memory for the page index grows with the size of the backup. Multi-terabyte backups are not yet tested.
@@ -222,11 +275,11 @@ Recovery and the log explorer: see [When data cannot be recovered](#when-data-ca
 **No warranty.** TableSalvage is provided as it is. It never modifies your source files, but you are responsible for checking recovered data before relying on it, and for keeping backups.
 
 ## Licensing
-Every feature is free to use. The Free version reads backups and data files up to **500 MB** (`.bak`, `.mdf`, `.ndf`) and log files up to **250 MB** (`.ldf`, `.trn`). A bigger file is rejected with the message that it is not supported in the Free version. **Pro** removes the size limits. The limits apply to the app and to the command line tool alike.
+Most features are free. The Free version reads backups and data files up to **500 MB** (`.bak`, `.mdf`, `.ndf`) and log files up to **250 MB** (`.ldf`, `.trn`); a bigger file is rejected with the message that it is not supported in the Free version. **Pro** removes the size limits and adds three actions: writing the repaired tables out, restoring a backup chain to a SQL Server, and Excel and HTML report output (see [Editions](#editions)). The limits apply to the app and to the command line tool alike.
 
 A Pro license is a certificate file (`.tslic`) tied to one computer:
 
-1. In the app, open *Help > Edition and license* (or click the FREE/PRO badge). It shows this computer's **hardware signature**, for example `3F9A1-C07B2-9D4E5-A1B60`.
+1. In the app, open the **Help** page in the left column and click *Edition and license* on the Version card (or click the FREE/PRO badge at the top right). It shows this computer's **hardware signature**, for example `3F9A1-C07B2-9D4E5-A1B60`.
 2. Click *Email license request*, or copy the text and write to **pailogix@outlook.com**. A certificate works only on the computer it was issued for, and may have an expiry date.
 3. You get a `.tslic` file back. In the same window click *Install certificate...* and pick it. The app checks the signature, the computer and the expiry date, and keeps a copy in `~/.tablesalvage/license.tslic` (on Windows `%USERPROFILE%\.tablesalvage\`).
 
@@ -254,7 +307,7 @@ More streams give diminishing returns once the CPU is busy decoding. The restore
 
 ## Support
 Questions, license requests and problem reports: **pailogix@outlook.com**, or open an issue in this repository.
-When you report a problem, please include the TableSalvage version (*Help > About*), the SQL Server version, the type of file you opened (`.bak`, `.mdf`, `.trn`...), and the text from the log in the window. Please do not send backups or data files that contain private data.
+When you report a problem, please include the TableSalvage version (*Help* page, Version card), the SQL Server version, the type of file you opened (`.bak`, `.mdf`, `.trn`...), and the text from the log in the window. Please do not send backups or data files that contain private data.
 
 TableSalvage works offline. It does not collect or send any data; it only talks to the SQL Server you point it at.
 
