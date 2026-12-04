@@ -15,6 +15,6 @@
 - The health check no longer calls unused pages that hold leftover bytes "damaged".
 
 **Download:** `TableSalvage.exe` (Windows 64-bit, no .NET install needed).
-SHA-256: `86b782fb260b0385106e801b2815f2b19af88ae76a2e4b5df967065c9f3cf2f3`
+SHA-256: `00718002339d2f6cdac5b533aeb742c15a49896d8f7f8cc981aed7364959bffa`
 
 Windows may show a SmartScreen or Smart App Control warning because the exe is not code-signed yet. See the README, section *Install*.
