@@ -7,7 +7,8 @@ TableSalvage gets data back out of SQL Server files without a restore of the who
 - **Restore tables from a `.bak`** - pick one or many tables from a backup file and load them into a server (or write a script). The database itself is never restored, so a 500 GB backup is no problem when you need one table.
 - **Recover dropped or truncated tables** - bring back a table that was dropped or emptied, from the database's data file (`.mdf`/`.ndf`).
 - **Recover deleted rows** - bring back rows removed with DELETE from the data file and its transaction log (`.ldf`), or from a full backup plus log backups (`.trn`), with the time and login of each DELETE.
-- **Log explorer** - see what happened in a transaction log: who ran what, when, and on which table. Free.
+- **Log explorer** - see what happened in a transaction log: who ran what, when, and on which table, and build a script that undoes a transaction.
+- **Repair corrupt data file** - check every page of a damaged data file and rescue the tables that can still be read, even when the catalog or the log is lost.
 
 It is a Windows desktop app. Your backups and data files are only read, never changed: recovered data is written to new tables or to a script file.
 
@@ -17,16 +18,14 @@ It is a Windows desktop app. Your backups and data files are only read, never ch
 
 | | Free | Pro |
 |---|:---:|:---:|
-| Restore tables straight from a `.bak` (plain, compressed, striped) | yes | yes |
-| Log explorer: who ran what and when, from a log (`.ldf`, `.trn`) | yes | yes |
-| Recover dropped or truncated tables | - | yes |
-| Recover deleted rows, with who deleted them (data file + log, or backup + log backups) | - | yes |
-| Repair corrupt data file: page health report and rescue of the readable tables | - | yes |
+| Every feature: restore tables from a `.bak`, recover dropped tables, recover deleted rows, log explorer, repair corrupt data file, CSV export | yes | yes |
+| `.bak` and `.mdf` / `.ndf` files | up to 500 MB each | no size limit |
+| `.ldf` and `.trn` files | up to 250 MB each | no size limit |
 
-A Pro license is a small certificate file tied to one computer. See [Licensing](#licensing).
+A file above the limit is not opened in the Free version; the app says so and how to get a Pro license. A Pro license is a small certificate file tied to one computer. See [Licensing](#licensing).
 
 ## Contents
-[Install](#install) · [Quick start](#quick-start) · [Which option do I need?](#which-option-do-i-need) · [Restore tables](#restore-tables-from-a-bak) · [Recover tables](#recover-dropped-or-truncated-tables-pro) · [Recover rows](#recover-deleted-rows-pro) · [Log explorer](#log-explorer) · [Repair](#repair-corrupt-data-file-pro) · [Limitations](#limitations) · [Licensing](#licensing) · [Support](#support) · [Performance](#performance) · [Roadmap](#roadmap)
+[Install](#install) · [Quick start](#quick-start) · [Which option do I need?](#which-option-do-i-need) · [Restore tables](#restore-tables-from-a-bak) · [Recover tables](#recover-dropped-or-truncated-tables) · [Recover rows](#recover-deleted-rows) · [Log explorer](#log-explorer) · [Repair](#repair-corrupt-data-file) · [Limitations](#limitations) · [Licensing](#licensing) · [Support](#support) · [Performance](#performance) · [Roadmap](#roadmap)
 
 ## Install
 **Windows**: download `TableSalvage.exe` from the **[Releases](../../releases)** page of this repository and run it. It is one file, and no .NET install is needed.
@@ -49,19 +48,19 @@ TableSalvage is currently published for Windows (64-bit) only.
 ## Quick start
 1. Start TableSalvage. The **dashboard** shows the tasks. Every page starts with two lines of help: **You need** (which file to give) and **You get** (what comes out).
 2. **Restore a table:** *Restore tables* > *Browse...* > pick the `.bak` > *Open backup* > tick the tables > choose the target (SQL Server or script file) > *Restore ticked tables*.
-3. **Recover a dropped table (Pro):** *Recovery > Recover dropped or truncated tables* > pick the `.mdf` > *Scan for dropped tables* > tick the table > restore.
-4. **Recover deleted rows (Pro):** *Recovery > Recover deleted rows* > pick the `.mdf` (its `.ldf` is found automatically) > *Scan for deleted rows* > tick the entries > restore.
+3. **Recover a dropped table:** *Recovery > Recover dropped or truncated tables* > pick the `.mdf` > *Scan for dropped tables* > tick the table > restore.
+4. **Recover deleted rows:** *Recovery > Recover deleted rows* > pick the `.mdf` (its `.ldf` is found automatically) > *Scan for deleted rows* > tick the entries > restore.
 5. **See what happened in a log (free):** *Analyze > Log explorer* > pick the `.ldf` > *Read log*.
 
 ## Which option do I need?
 | What happened | What to open | Read this |
 |---|---|---|
 | A table (or rows) in the *current* database is wrong, and you have a backup from before | **Restore tables** with that `.bak` | [Restore tables](#restore-tables-from-a-bak) |
-| A table was dropped (DROP TABLE) or emptied (TRUNCATE TABLE) | **Recover dropped or truncated tables** with the `.mdf` | [Recover tables](#recover-dropped-or-truncated-tables-pro) |
-| Rows were deleted (DELETE), the database is still running | Stop writing to it if you can, then detach or copy the `.mdf` + `.ldf` and open them in **Recover deleted rows** | [Recover rows](#recover-deleted-rows-pro) |
-| Rows were deleted and you have a full backup and log backups | **Recover deleted rows** with `full.bak;log1.trn;log2.trn` in the path box | [Recover rows](#recover-deleted-rows-pro) |
+| A table was dropped (DROP TABLE) or emptied (TRUNCATE TABLE) | **Recover dropped or truncated tables** with the `.mdf` | [Recover tables](#recover-dropped-or-truncated-tables) |
+| Rows were deleted (DELETE), the database is still running | Stop writing to it if you can, then detach or copy the `.mdf` + `.ldf` and open them in **Recover deleted rows** | [Recover rows](#recover-deleted-rows) |
+| Rows were deleted and you have a full backup and log backups | **Recover deleted rows** with `full.bak;log1.trn;log2.trn` in the path box | [Recover rows](#recover-deleted-rows) |
 | You want to know who changed or deleted something, or what ran at night | **Log explorer** with the `.ldf` or the `.trn` files | [Log explorer](#log-explorer) |
-| The data file is damaged (errors 823/824/825, `DBCC CHECKDB` fails, the database will not attach) | **Repair corrupt data file** with a copy of the `.mdf` | [Repair](#repair-corrupt-data-file-pro) |
+| The data file is damaged (errors 823/824/825, `DBCC CHECKDB` fails, the database will not attach) | **Repair corrupt data file** with a copy of the `.mdf` | [Repair](#repair-corrupt-data-file) |
 
 The sooner you act, the more there is to recover: SQL Server reuses space, so every minute of normal work can overwrite deleted data. See [When data cannot be recovered](#when-data-cannot-be-recovered).
 
@@ -88,13 +87,13 @@ Pick one or more backup files (a striped backup has several files), see the tabl
 - `hierarchyid`, `geometry`, `geography`, and XML columns (typed XML is restored as untyped).
 - A completeness check using PFS pages, with a warning when pages are missing.
 
-## Recover dropped or truncated tables (Pro)
+## Recover dropped or truncated tables
 *Recovery > Recover dropped or truncated tables* reads the database's data file (`.mdf`, plus any `.ndf`, separated by `;`) directly. No SQL Server is needed to read it. Click *Scan for dropped tables*.
 Each table that was dropped or truncated and still has its pages is listed as **(recovered)**: the columns come from the deleted catalog rows, and the pages are matched to the definition by trial decoding. It needs the pages not yet reused.
 The restore options are the same as for a backup. Recovered tables get the suffix `_recovered` by default, so they never clash with existing tables. A dropped table is restored without its keys, indexes, defaults and constraints (those were deleted with it).
 If the table still exists and only some rows are gone, use *Recover deleted rows* instead.
 
-## Recover deleted rows (Pro)
+## Recover deleted rows
 *Recovery > Recover deleted rows* reads the data file (`.mdf`, plus any `.ndf`) directly, and the log: an `.ldf` next to the `.mdf` is found automatically. Click *Scan for deleted rows*. Several files are separated by `;`.
 The restore options are the same as for a backup. Recovered tables get the suffix `_recovered` by default.
 
@@ -177,7 +176,7 @@ In practice: a database in FULL recovery with regular log backups gives the best
 - A damaged or partly overwritten log shows what could be read; records before the damage may be missing.
 - Not a security audit: the log can be cleared or truncated by an administrator, so a missing entry does not prove nothing happened.
 
-## Repair corrupt data file (Pro)
+## Repair corrupt data file
 *Recovery > Repair corrupt data file* checks every page of a damaged data file and restores the tables that can still be read.
 
 **You need** the damaged `.mdf` (add `.ndf` files separated by `;`). Work on a **copy**; the file is only read, never changed.
@@ -194,6 +193,16 @@ What it cannot do:
 - If the system tables that describe the tables (the catalog) are damaged, table and column names are unknown and nothing can be restored from the file. Restore from a backup instead.
 - Only the rows on readable pages come back. Keys, indexes and constraints are not restored. Large values (`varchar(max)` and so on) whose pages are damaged make the rows on the page that points to them unreadable.
 - It does not repair the file itself, and it is no substitute for a backup.
+
+## What is new in 1.2
+- **Help menu**: a built-in guide, one page per feature, opened in your browser (also *Help for this page* on every page).
+- **Damaged backups and logs** are read as far as possible, with a clear warning of what is lost; **Repair** needs no log.
+- **Undo script** in the Log explorer: a T-SQL script that reverses selected transactions.
+- **Large values on damaged pages**: NULL by default, or keep the part that can be read.
+- **Export to CSV** from every restore page.
+- **Lost catalog**: tables are found by scanning the pages; give another copy of the database to get the real names and columns.
+
+The details of each are in the Help (*Help > How to use TableSalvage*).
 
 ## Limitations
 Restore from a backup:
@@ -213,7 +222,9 @@ Recovery and the log explorer: see [When data cannot be recovered](#when-data-ca
 **No warranty.** TableSalvage is provided as it is. It never modifies your source files, but you are responsible for checking recovered data before relying on it, and for keeping backups.
 
 ## Licensing
-Restore tables is free. The recovery modules need a **Pro license**: a certificate file (`.tslic`) tied to one computer.
+Every feature is free to use. The Free version reads backups and data files up to **500 MB** (`.bak`, `.mdf`, `.ndf`) and log files up to **250 MB** (`.ldf`, `.trn`). A bigger file is rejected with the message that it is not supported in the Free version. **Pro** removes the size limits. The limits apply to the app and to the command line tool alike.
+
+A Pro license is a certificate file (`.tslic`) tied to one computer:
 
 1. In the app, open *Help > Edition and license* (or click the FREE/PRO badge). It shows this computer's **hardware signature**, for example `3F9A1-C07B2-9D4E5-A1B60`.
 2. Click *Email license request*, or copy the text and write to **pailogix@outlook.com**. A certificate works only on the computer it was issued for, and may have an expiry date.
