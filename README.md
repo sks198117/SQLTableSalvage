@@ -5,7 +5,9 @@
 TableSalvage gets data back out of SQL Server files without a restore of the whole database:
 
 - **Restore tables from a `.bak`** - pick one or many tables from a backup file and load them into a server (or write a script). The database itself is never restored, so a 500 GB backup is no problem when you need one table.
-- **Recover deleted data** - bring back dropped and truncated tables and deleted rows from a detached data file (`.mdf`/`.ndf`), its transaction log (`.ldf`), or a full backup plus log backups (`.trn`).
+- **Recover dropped or truncated tables** - bring back a table that was dropped or emptied, from the database's data file (`.mdf`/`.ndf`).
+- **Recover deleted rows** - bring back rows removed with DELETE from the data file and its transaction log (`.ldf`), or from a full backup plus log backups (`.trn`), with the time and login of each DELETE.
+- **Log explorer** - see what happened in a transaction log: who ran what, when, and on which table. Free.
 
 It is a Windows desktop app. Your backups and data files are only read, never changed: recovered data is written to new tables or to a script file.
 
@@ -16,13 +18,15 @@ It is a Windows desktop app. Your backups and data files are only read, never ch
 | | Free | Pro |
 |---|:---:|:---:|
 | Restore tables straight from a `.bak` (plain, compressed, striped) | yes | yes |
-| Recover deleted data (dropped tables, deleted rows, log, log backups) | - | yes |
-| Repair corrupt data file | - | planned |
+| Log explorer: who ran what and when, from a log (`.ldf`, `.trn`) | yes | yes |
+| Recover dropped or truncated tables | - | yes |
+| Recover deleted rows, with who deleted them (data file + log, or backup + log backups) | - | yes |
+| Repair corrupt data file: page health report and rescue of the readable tables | - | yes |
 
 A Pro license is a small certificate file tied to one computer. See [Licensing](#licensing).
 
 ## Contents
-[Install](#install) · [Quick start](#quick-start) · [Which option do I need?](#which-option-do-i-need) · [Restore tables](#restore-tables-from-a-bak) · [Recover deleted data](#recover-deleted-data-pro) · [Limitations](#limitations) · [Licensing](#licensing) · [Support](#support) · [Performance](#performance) · [Roadmap](#roadmap)
+[Install](#install) · [Quick start](#quick-start) · [Which option do I need?](#which-option-do-i-need) · [Restore tables](#restore-tables-from-a-bak) · [Recover tables](#recover-dropped-or-truncated-tables-pro) · [Recover rows](#recover-deleted-rows-pro) · [Log explorer](#log-explorer) · [Repair](#repair-corrupt-data-file-pro) · [Limitations](#limitations) · [Licensing](#licensing) · [Support](#support) · [Performance](#performance) · [Roadmap](#roadmap)
 
 ## Install
 **Windows**: download `TableSalvage.exe` from the **[Releases](../../releases)** page of this repository and run it. It is one file, and no .NET install is needed.
@@ -43,18 +47,21 @@ TableSalvage is currently published for Windows (64-bit) only.
 - Tested with SQL Server 2025 (version 17) and with backups from it, including the new ZSTD compression. Other versions share the page format but have not been tested.
 
 ## Quick start
-1. Start TableSalvage. The **dashboard** shows what you can do.
+1. Start TableSalvage. The **dashboard** shows the tasks. Every page starts with two lines of help: **You need** (which file to give) and **You get** (what comes out).
 2. **Restore a table:** *Restore tables* > *Browse...* > pick the `.bak` > *Open backup* > tick the tables > choose the target (SQL Server or script file) > *Restore ticked tables*.
-3. **Recover deleted data (Pro):** *Recovery > Recover deleted data* > pick the `.mdf` (and its `.ldf` if it is not next to it) > *Scan data file* > tick what you want > restore.
+3. **Recover a dropped table (Pro):** *Recovery > Recover dropped or truncated tables* > pick the `.mdf` > *Scan for dropped tables* > tick the table > restore.
+4. **Recover deleted rows (Pro):** *Recovery > Recover deleted rows* > pick the `.mdf` (its `.ldf` is found automatically) > *Scan for deleted rows* > tick the entries > restore.
+5. **See what happened in a log (free):** *Analyze > Log explorer* > pick the `.ldf` > *Read log*.
 
 ## Which option do I need?
 | What happened | What to open | Read this |
 |---|---|---|
 | A table (or rows) in the *current* database is wrong, and you have a backup from before | **Restore tables** with that `.bak` | [Restore tables](#restore-tables-from-a-bak) |
-| Rows were deleted, the database is still running | Stop writing to it if you can, then detach or copy the `.mdf` + `.ldf` and open them in **Recover deleted data** | [Recover deleted data](#recover-deleted-data-pro) |
-| Rows were deleted and you have a full backup and log backups | **Recover deleted data** with `full.bak;log1.trn;log2.trn` in the path box | [Recover deleted data](#recover-deleted-data-pro) |
-| A table was dropped or truncated | **Recover deleted data** with the `.mdf` | [Recover deleted data](#recover-deleted-data-pro) |
-| The data file is damaged | Planned: *Repair corrupt data file* | [Roadmap](#roadmap) |
+| A table was dropped (DROP TABLE) or emptied (TRUNCATE TABLE) | **Recover dropped or truncated tables** with the `.mdf` | [Recover tables](#recover-dropped-or-truncated-tables-pro) |
+| Rows were deleted (DELETE), the database is still running | Stop writing to it if you can, then detach or copy the `.mdf` + `.ldf` and open them in **Recover deleted rows** | [Recover rows](#recover-deleted-rows-pro) |
+| Rows were deleted and you have a full backup and log backups | **Recover deleted rows** with `full.bak;log1.trn;log2.trn` in the path box | [Recover rows](#recover-deleted-rows-pro) |
+| You want to know who changed or deleted something, or what ran at night | **Log explorer** with the `.ldf` or the `.trn` files | [Log explorer](#log-explorer) |
+| The data file is damaged (errors 823/824/825, `DBCC CHECKDB` fails, the database will not attach) | **Repair corrupt data file** with a copy of the `.mdf` | [Repair](#repair-corrupt-data-file-pro) |
 
 The sooner you act, the more there is to recover: SQL Server reuses space, so every minute of normal work can overwrite deleted data. See [When data cannot be recovered](#when-data-cannot-be-recovered).
 
@@ -81,19 +88,25 @@ Pick one or more backup files (a striped backup has several files), see the tabl
 - `hierarchyid`, `geometry`, `geography`, and XML columns (typed XML is restored as untyped).
 - A completeness check using PFS pages, with a warning when pages are missing.
 
-## Recover deleted data (Pro)
-*Recovery > Recover deleted data* reads a detached `.mdf`/`.ndf` directly (no SQL Server needed). An `.ldf` next to it is found automatically. Several `.ndf` files or log files are separated by `;`.
+## Recover dropped or truncated tables (Pro)
+*Recovery > Recover dropped or truncated tables* reads the database's data file (`.mdf`, plus any `.ndf`, separated by `;`) directly. No SQL Server is needed to read it. Click *Scan for dropped tables*.
+Each table that was dropped or truncated and still has its pages is listed as **(recovered)**: the columns come from the deleted catalog rows, and the pages are matched to the definition by trial decoding. It needs the pages not yet reused.
+The restore options are the same as for a backup. Recovered tables get the suffix `_recovered` by default, so they never clash with existing tables. A dropped table is restored without its keys, indexes, defaults and constraints (those were deleted with it).
+If the table still exists and only some rows are gone, use *Recover deleted rows* instead.
+
+## Recover deleted rows (Pro)
+*Recovery > Recover deleted rows* reads the data file (`.mdf`, plus any `.ndf`) directly, and the log: an `.ldf` next to the `.mdf` is found automatically. Click *Scan for deleted rows*. Several files are separated by `;`.
 The restore options are the same as for a backup. Recovered tables get the suffix `_recovered` by default.
 
-Each entry in the list says where its rows come from. **Recovered entries are shown in amber, and the live table of the same name is shown in black: tick the amber one.**
+Only tables that have deleted rows are listed. Each entry says where its rows come from:
 
 | Entry in the list | What it is | Needs |
 |---|---|---|
-| (recovered) | A table that was dropped, or the old pages of a truncated table. Columns come from the deleted catalog rows; pages are matched to the definition by trial decoding | The pages not yet reused |
 | (deleted rows) | Rows deleted but still on the page as ghost records (SQL Server removes them seconds to minutes later) | Ghost cleanup not yet run |
 | (deleted rows, from log) | Rows of committed DELETE transactions, read from the transaction log, with time, session and login of each delete | The `.ldf`, records not yet overwritten |
 | (deleted rows, carved from pages) | Rows whose bytes are still in a page after the slot was removed. Accepted only when the bytes decode exactly with the table's columns; copies of live rows are removed | The data file only |
-| (rows as they are now) | The table as it is in the file today | - |
+
+The same rows can appear under more than one entry (for example as ghost rows and in the log). Restore the entry you trust most, or restore several and compare. Entries are shown in amber.
 
 **Full backup plus log backups.** Type `full.bak;log1.trn;log2.trn` in the path box. Plain and compressed log backups are read, put in log order and de-duplicated. Only ghost rows and the log are available there (no data file, so no dropped tables and no carving).
 
@@ -115,6 +128,73 @@ Recovery reads what SQL Server has left behind. It cannot bring back what was ov
 - **The file is encrypted (TDE), damaged beyond readable pages, or from a version with a different format.** Not supported.
 - **What the log never contains.** The T-SQL text, host name and application name of a delete are not logged. Only the operation, objects, times, session id and login SID.
 
+## Log explorer
+*Analyze > Log explorer* lists what happened in a transaction log, without SQL Server. It is read-only (nothing is restored) and free.
+
+**You need** a `.ldf` log or `.trn` log backups. Add the `.mdf` (or a `.bak`) to the path box, separated by `;`, to see table names instead of object ids.
+**You get** one row per transaction: when it started, how long it took, the login and session, the operation (`INSERT`, `UPDATE`, `DELETE`, `CREATE TABLE`, `DROPOBJ`, `TRUNCATE TABLE`, ...), the tables it touched, the rows inserted, updated and deleted, and whether it committed or was rolled back. Click a row for details. Click a column header to sort.
+
+- **Filters:** a text filter (table, login or operation) and a type filter: data and structure changes (default), data changes only, structure changes only, rolled back only, or everything including SQL Server's own housekeeping.
+- **Export CSV:** saves the rows that are shown.
+- **Logins** show as the SID, and as a name when this computer can translate it (Windows only).
+- **Times** are as the server recorded them.
+
+### Log explorer: what it can and cannot show
+**What it shows**
+- Every transaction still in the log: start and end time, duration, session id, login (SID), operation name, committed or rolled back.
+- Rows inserted, updated and deleted per table (table names need the `.mdf` or `.bak`; otherwise you see object ids).
+- For structure changes: the objects created or removed (table, key, index constraint, procedure, ...) with their names. *Experimental: it depends on the catalog layout of your SQL Server version.*
+
+- **Old and new values of UPDATEs** (*experimental*), for rows that were inserted inside the log you read: `City: 'Oslo' -> 'Bergen'`, with the row's first column as identifier. Shown in the details panel, and all of them in **Export value changes...** (one CSV line per changed column). It needs the `.mdf` or `.bak` that contains the table, so the columns can be read.
+
+**What it does not show**
+- The T-SQL text, the host name, the application name, or the IP address. The log never stores them.
+- SELECT statements and logins/logouts. That needs SQL Server Audit or Extended Events, which have to be set up *before* the event.
+- Bulk operations are logged as page changes, not row by row: `TRUNCATE`, `DROP`, `SELECT INTO`, index rebuilds and minimally logged bulk loads (BULK_LOGGED or SIMPLE recovery) show few or no row counts.
+- **Table names come from the data file or backup you add.** A `.mdf` or `.bak` that is older than the log does not know tables created later; those show as "object N". Use the newest data file or backup you have.
+- `TRUNCATE TABLE` is logged as page deallocation without the table's name, so the Tables column stays empty for it. `ALTER TABLE` names the table and the columns added or removed.
+- Logins show as SIDs. A name appears only when this Windows computer can translate the SID; otherwise look the SID up on the server with `SELECT SUSER_SNAME(<sid>)`.
+
+**Limits of the update values**
+- A row that existed *before* the log starts has no known starting point, so its update shows "values not available", unless you also give a **full backup that is older than the log** (for example the last full backup before the log backups you read). The explorer then reads the page as it was in that backup and follows the log from there. A backup that is newer than the log is not used for this.
+- Page splits are followed: the rows that move to the new page are read from the log's split record. If anything does not fit the old bytes recorded in the log (for example after a log gap or a damaged log), the row is reported as not available instead of being guessed.
+- Only heap and clustered-index rows are followed (not index-only changes, and not updates logged as column-set changes).
+- Very large transactions: the first 5,000 updated rows per transaction are followed.
+
+**How far back it can look**
+There is no fixed time limit. The log holds only what has not been reused yet:
+| Recovery model | What stays in the log |
+|---|---|
+| FULL | Everything since the last *log backup*. Older history is in the `.trn` log backups: give all of them, and the explorer shows the whole chain. |
+| BULK_LOGGED | The same, but bulk operations are not logged row by row. |
+| SIMPLE | Only the part since the last checkpoint. Often minutes to hours, sometimes less. Log backups do not exist. |
+
+In practice: a database in FULL recovery with regular log backups gives the best history (as far back as you kept the `.trn` files). A busy database in SIMPLE recovery, or one whose log was shrunk, truncated or recreated, may show almost nothing.
+
+**State of the files**
+- Works on a detached or copied `.ldf` or on a `.trn` log backup. Use a copy of a live file; SQL Server may keep writing to it.
+- Encrypted (TDE) databases and encrypted log backups cannot be read.
+- A damaged or partly overwritten log shows what could be read; records before the damage may be missing.
+- Not a security audit: the log can be cleared or truncated by an administrator, so a missing entry does not prove nothing happened.
+
+## Repair corrupt data file (Pro)
+*Recovery > Repair corrupt data file* checks every page of a damaged data file and restores the tables that can still be read.
+
+**You need** the damaged `.mdf` (add `.ndf` files separated by `;`). Work on a **copy**; the file is only read, never changed.
+**You get** a page-by-page health report (sound, empty, damaged, suspect pages, with the first problems listed), and the list of tables that can still be read. Tick tables and restore them to SQL Server or to a `.sql` script, like any other restore. Recovered tables get the suffix `_recovered`.
+
+How it works:
+- Every 8 KB page is checked for structure: header version and type, the page and file id in the header against where the page is, the slot count, the free-space pointers, the slot array and the length of each record.
+- Damaged pages are replaced by empty pages, so the rest of the table is still read. The rows that were on a damaged page are lost.
+- If the file header page (page 0) is damaged, the file is still opened, and the file id is taken from the first sound page.
+- Each table is read stretch by stretch; a stretch that cannot be decoded is read page by page and the failing page is skipped.
+
+What it cannot do:
+- **SQL Server's page checksum is not verified.** A page whose bytes were changed but whose structure is still sound is not flagged in the health report; it shows up only if its rows cannot be decoded, or its values may be wrong. Run `DBCC CHECKDB` on a restored copy when you can. In a test with garbled pages, about 0.1% of the recovered rows had a changed value, and the restore log reports rows it had to leave out because a required column read as NULL. After a repair, **compare key columns with another copy or an older backup** if you have one: rows from a damaged page can show wrong values.
+- If the system tables that describe the tables (the catalog) are damaged, table and column names are unknown and nothing can be restored from the file. Restore from a backup instead.
+- Only the rows on readable pages come back. Keys, indexes and constraints are not restored. Large values (`varchar(max)` and so on) whose pages are damaged make the rows on the page that points to them unreadable.
+- It does not repair the file itself, and it is no substitute for a backup.
+
 ## Limitations
 Restore from a backup:
 - Typed XML: the schema collection is not recreated.
@@ -128,7 +208,7 @@ Restore from a backup:
 - Script file output has no resume, parallel tables or streams.
 - Memory for the page index grows with the size of the backup. Multi-terabyte backups are not yet tested.
 
-Recovery: see [When data cannot be recovered](#when-data-cannot-be-recovered).
+Recovery and the log explorer: see [When data cannot be recovered](#when-data-cannot-be-recovered) and [Log explorer](#log-explorer).
 
 **No warranty.** TableSalvage is provided as it is. It never modifies your source files, but you are responsible for checking recovered data before relying on it, and for keeping backups.
 
@@ -158,7 +238,6 @@ Test database of 10M clustered rows, 5M heap rows and 1,500 rows with ~1 MB larg
 More streams give diminishing returns once the CPU is busy decoding. The restored content was identical to a restore with SQL Server itself (row counts and column checksums).
 
 ## Roadmap
-- **Repair corrupt data file:** rescue the readable data from a data file with damaged pages (Pro).
 - For multi-terabyte backups: larger compressed block sizes, resume inside a single huge table, lower memory use of the page index.
 - A code-signed Windows exe.
 
